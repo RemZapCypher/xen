@@ -841,6 +841,29 @@ static const char *__init get_option(const char *cmd, const char *opt)
     return o;
 }
 
+/* Find the "bgrt" boolean in any of the (comma separated) "efi=" options. */
+static void __init efi_parse_bgrt(const char *cmdline)
+{
+    const char *cur = cmdline;
+
+    while ( (cur = get_option(cur, "efi=")) != NULL )
+    {
+        for ( ; ; )
+        {
+            const char *end = cur + strcspn(cur, ", \t");
+            int val = parse_boolean("bgrt", cur, end);
+
+            if ( val >= 0 )
+                opt_bgrt = val;
+
+            cur = end;
+            if ( *end != ',' )
+                break;
+            cur++;
+        }
+    }
+}
+
 void __init efi_multiboot2(EFI_HANDLE ImageHandle,
                            EFI_SYSTEM_TABLE *SystemTable,
                            const char *cmdline)
@@ -921,6 +944,8 @@ void __init efi_multiboot2(EFI_HANDLE ImageHandle,
 
         efi_arch_edid(gop_handle);
     }
+
+    efi_parse_bgrt(cmdline);
 
     efi_arch_edd();
     efi_arch_cpu();

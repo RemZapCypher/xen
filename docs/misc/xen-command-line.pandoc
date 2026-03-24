@@ -1123,7 +1123,7 @@ disable it (edid=no). This option should not normally be required
 except for debugging purposes.
 
 ### efi
-    = List of [ rs=<bool>, attr=no|uc ]
+    = List of [ rs=<bool>, attr=no|uc, bgrt=<bool> ]
 
 Controls for interacting with the system Extended Firmware Interface.
 
@@ -1135,6 +1135,15 @@ Controls for interacting with the system Extended Firmware Interface.
     unknown/unrecognised cacheability.  `attr=no` is the default and will
     leave the memory regions unmapped, while `attr=uc` will map them as fully
     uncacheable.
+
+*   The `bgrt` boolean controls whether the boot logo referenced by the ACPI
+    BGRT (Boot Graphics Resource Table) is preserved for use by dom0.  This is
+    the default.  The memory used (the size of the image, up to 16MiB) isn't
+    available for other purposes; `bgrt=0` avoids this, at the expense of the
+    BGRT being invalidated.  x86 only.
+
+    This option is honoured only when booting via Multiboot2.  When booting
+    xen.efi directly, pass `-nobgrt` to xen.efi instead.
 
 ### ept
 > `= List of [ ad=<bool>, pml=<bool>, exec-sp=<bool> ]`

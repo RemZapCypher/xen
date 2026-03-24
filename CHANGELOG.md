@@ -27,6 +27,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Added
  - On Arm:
    - R-Car Gen5 PCI host controller support.
+ - On x86:
+   - When booted via EFI, preserve the boot logo referenced by the ACPI BGRT
+     for use by dom0.  Use "efi=no-bgrt" (Multiboot2) or "-nobgrt" (xen.efi)
+     to opt out.
 
 ### Removed
  - On Arm:

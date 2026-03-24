@@ -96,6 +96,9 @@ Other values to specify are:
 Specifies a video mode to select if available. In case of problems, the
 `-basevideo` command line option can be used to skip altering video modes.
 
+The `-nobgrt` command line option can be used to not preserve the boot logo
+referenced by the ACPI BGRT (Boot Graphics Resource Table).
+
 ###`xsm=<filename>`
 
 Specifies an XSM module to load.
