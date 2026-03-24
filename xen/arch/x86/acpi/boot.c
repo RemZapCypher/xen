@@ -327,6 +327,11 @@ static int __init cf_check acpi_parse_hpet(struct acpi_table_header *table)
 	return 0;
 }
 
+/*
+ * Invalidate BGRT if its image is in conventional RAM, i.e. if it wasn't
+ * preserved.  A preserved image is in EfiACPIReclaimMemory, which isn't
+ * RAM_TYPE_CONVENTIONAL, and hence the table remains valid.
+ */
 static int __init cf_check acpi_invalidate_bgrt(struct acpi_table_header *table)
 {
 	struct acpi_table_bgrt *bgrt_tbl =

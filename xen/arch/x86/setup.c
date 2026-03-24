@@ -1990,6 +1990,9 @@ void asmlinkage __init noreturn __start_xen(void)
      */
     generic_apic_probe();
 
+    /* Log this ahead of acpi_boot_init() possibly invalidating the BGRT. */
+    efi_bgrt_status_info();
+
     acpi_boot_init();
 
     if ( smp_found_config )
