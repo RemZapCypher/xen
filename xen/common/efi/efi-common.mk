@@ -1,4 +1,5 @@
 EFIOBJ-y := boot.init.o pe.init.o runtime.o
+EFIOBJ-$(CONFIG_ACPI) += bgrt.init.o
 EFIOBJ-$(CONFIG_COMPAT) += compat.o
 
 CFLAGS-y += -fshort-wchar

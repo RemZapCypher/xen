@@ -48,4 +48,16 @@ int efi_runtime_call(struct xenpf_efi_runtime_call *op);
 int efi_compat_get_info(uint32_t idx, union compat_pf_efi_info *info);
 int efi_compat_runtime_call(struct compat_pf_efi_runtime_call *op);
 
+/* For use ahead of ExitBootServices() only. */
+struct acpi_table_bgrt;
+#ifdef CONFIG_ACPI
+struct acpi_table_bgrt *efi_find_bgrt(const void **image);
+#else
+static inline struct acpi_table_bgrt *efi_find_bgrt(const void **image)
+{
+    return NULL;
+}
+#endif
+void efi_update_bgrt(struct acpi_table_bgrt *bgrt, const void *image);
+
 #endif /* __XEN_EFI_H__ */

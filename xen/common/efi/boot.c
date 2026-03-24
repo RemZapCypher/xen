@@ -794,6 +794,96 @@ static void __init efi_relocate_esrt(EFI_SYSTEM_TABLE *SystemTable)
     efi_bs->FreePool(memory_map);
 }
 
+typedef struct {
+    UINT16 signature;
+    UINT32 file_size;
+    UINT16 reserved[2];
+    UINT32 data_offset;
+} __attribute__((packed)) bmp_header_t;
+
+static __initdata struct {
+    bool preserved;
+    const void *old_addr;
+    const void *new_addr;
+    UINTN size;
+    /*
+     * Held by value rather than as a pointer to a string literal: This is
+     * filled while still running on the firmware's identity mapping, but
+     * consumed when running on Xen's page tables.  A pointer stored here would
+     * need relocating in between, which doesn't happen on the MB2 path.
+     */
+    char failure_reason[32];
+} bgrt_info;
+
+#define BMP_SIGNATURE 0x4D42 /* "BM" */
+
+/*
+ * The image size is known only from the image's own header.  Put an arbitrary
+ * upper bound on it, to avoid permanently setting aside an excessive amount of
+ * memory when that header is bogus.  Logos seen in practice are around 1 MiB.
+ */
+#define MAX_BGRT_IMAGE_SIZE MB(16)
+
+static void __init efi_preserve_bgrt_img(void)
+{
+    struct acpi_table_bgrt *bgrt;
+    const void *old_image = NULL;
+    const bmp_header_t *bmp;
+    void *new_image;
+    UINTN image_size;
+    EFI_STATUS status;
+
+    bgrt = efi_find_bgrt(&old_image);
+    if ( !bgrt )
+    {
+        safe_strcpy(bgrt_info.failure_reason, "BGRT table not found");
+        return;
+    }
+
+    if ( !old_image )
+        return;
+
+    bmp = old_image;
+    if ( bmp->signature != BMP_SIGNATURE )
+    {
+        safe_strcpy(bgrt_info.failure_reason, "Invalid BMP signature");
+        return;
+    }
+
+    image_size = bmp->file_size;
+    if ( image_size < sizeof(*bmp) )
+    {
+        safe_strcpy(bgrt_info.failure_reason, "Image size too small");
+        return;
+    }
+
+    if ( image_size > MAX_BGRT_IMAGE_SIZE )
+    {
+        safe_strcpy(bgrt_info.failure_reason, "Image size exceeds limit");
+        return;
+    }
+
+    /*
+     * Allocate memory of type EfiACPIReclaimMemory so that the image
+     * will remain available for the OS after ExitBootServices().
+     */
+    status = efi_bs->AllocatePool(EfiACPIReclaimMemory, image_size, &new_image);
+    if ( EFI_ERROR(status) )
+    {
+        safe_strcpy(bgrt_info.failure_reason, "Memory allocation failed");
+        return;
+    }
+
+    memcpy(new_image, old_image, image_size);
+    efi_update_bgrt(bgrt, new_image);
+
+    /* Record details for logging once the console is available. */
+    bgrt_info.preserved = true;
+    bgrt_info.old_addr = old_image;
+    bgrt_info.new_addr = new_image;
+    bgrt_info.size = image_size;
+}
+
 /*
  * Include architecture specific implementation here, which references the
  * static globals defined above.
@@ -1738,6 +1828,8 @@ void EFIAPI __init noreturn efi_start(EFI_HANDLE ImageHandle,
         efi_set_gop_mode(gop, gop_mode);
 
     efi_relocate_esrt(SystemTable);
+
+    efi_preserve_bgrt_img();
 
     efi_exit_boot(ImageHandle, SystemTable);
 
